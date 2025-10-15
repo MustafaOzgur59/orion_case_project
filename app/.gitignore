@@ -1,0 +1,81 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtualenvs
+.venv/
+venv/
+ENV/
+env/
+
+# Packaging / build
+build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+.wheels/
+pip-log.txt
+
+# Test & coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+pytestdebug.log
+
+# Type checkers / linters
+.mypy_cache/
+.pyre/
+.pytype/
+.ruff_cache/
+
+# Notebooks
+.ipynb_checkpoints/
+
+# Editor / IDE
+.vscode/
+.idea/
+*.iml
+.history/
+*.swp
+*.swo
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
+
+# Local databases / dumps
+*.sqlite3
+*.db
+*.db-journal
+*.rdb
+dump.rdb
+
+# Prometheus / Grafana / local volumes
+prometheus-data/
+grafana-data/
+data/
+volumes/
+tmp/
+cache/
+
+# Celery artifacts
+celerybeat-schedule*
+celerybeat.pid
+
+# k6
+loadtests/results/
+*.har
+*.json.gz
+
+# Docker
+docker-compose.override.yml
+*.pid
+*.pid.lock

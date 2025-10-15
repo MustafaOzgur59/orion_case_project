@@ -1,0 +1,91 @@
+{
+  "info": {
+    "name": "Mini Shop",
+    "_postman_id": "c2e9f1d3-7f5b-4b5a-a1a3-0f0f1b7a0021",
+    "description": "FastAPI + Celery mini-shop API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "GET /",
+          "request": { "method": "GET", "url": "{{BASE_URL}}/" }
+        },
+        {
+          "name": "GET /healthz",
+          "request": { "method": "GET", "url": "{{BASE_URL}}/healthz" }
+        }
+      ]
+    },
+    {
+      "name": "Products",
+      "item": [
+        {
+          "name": "GET /products",
+          "request": { "method": "GET", "url": "{{BASE_URL}}/products" }
+        },
+        {
+          "name": "GET /products/{id}",
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/products/{{PRODUCT_ID}}"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Customers",
+      "item": [
+        {
+          "name": "POST /customers",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"alice\"\n}" },
+            "url": "{{BASE_URL}}/customers"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "POST /orders",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"customer_id\": \"{{CUSTOMER_ID}}\",\n  \"product_id\": \"{{PRODUCT_ID}}\"\n}"
+            },
+            "url": "{{BASE_URL}}/orders"
+          }
+        },
+        {
+          "name": "GET /orders/{order_id}",
+          "request": {
+            "method": "GET",
+            "url": "{{BASE_URL}}/orders/{{ORDER_ID}}"
+          }
+        },
+        {
+          "name": "POST /orders/{order_id}/cancel",
+          "request": {
+            "method": "POST",
+            "url": "{{BASE_URL}}/orders/{{ORDER_ID}}/cancel"
+          }
+        }
+      ]
+    }
+  ],
+  "event": [],
+  "variable": [
+    { "key": "BASE_URL", "value": "http://localhost:8000" },
+    { "key": "PRODUCT_ID", "value": "2" },
+    { "key": "CUSTOMER_ID", "value": "2" },
+    { "key": "ORDER_ID", "value": "replace-me" }
+  ]
+}

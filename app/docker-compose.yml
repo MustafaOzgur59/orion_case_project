@@ -1,0 +1,132 @@
+version: "3.8"
+services:
+  mysql:
+    image: mysql:8
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: shopdb
+      MYSQL_USER: app
+      MYSQL_PASSWORD: app
+    ports: ["3306:3306"]
+    volumes:
+      - ./mysql-db-dump.sql:/docker-entrypoint-initdb.d/mysql-db-dump.sql
+    command: >
+      --max_connections=500
+      --innodb_flush_log_at_trx_commit=2
+      --sync_binlog=0
+      --innodb_lock_wait_timeout=2
+      --skip-name-resolve=ON
+      --connect_timeout=5
+      --net_read_timeout=10
+      --net_write_timeout=10
+      --transaction-isolation=READ-COMMITTED
+    ulimits:
+      nofile:
+        soft: 20000
+        hard: 40000
+    healthcheck:
+      test:
+        ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-u", "app", "-papp"]
+      interval: 5s
+      timeout: 3s
+      retries: 60
+      start_period: 45s
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    command: >
+      bash -lc "rabbitmq-plugins enable --offline rabbitmq_prometheus &&
+                rabbitmq-server"
+    ports: ["5672:5672", "15672:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+      start_period: 45s
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    restart: unless-stopped
+
+  redis:
+    image: redis:7
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+    restart: unless-stopped
+
+  api:
+    build: .
+    environment:
+      DB_URL: mysql+pymysql://app:app@mysql:3306/shopdb
+      BROKER_URL: amqp://guest:guest@rabbitmq:5672//
+      REDIS_URL: redis://redis:6379/0
+      PYTHONUNBUFFERED: "1"
+      DB_POOL_SIZE: "20"
+      DB_MAX_OVERFLOW: "50"
+      DB_POOL_RECYCLE: "120"
+      DB_POOL_TIMEOUT: "8"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    ports: ["8000:8000"]
+    command: gunicorn main:app -k uvicorn.workers.UvicornWorker -w 4 --threads 2 -b 0.0.0.0:8000 --timeout 60 --keep-alive 5 --graceful-timeout 15 --backlog 2048
+    restart: unless-stopped
+
+  worker:
+    build: .
+    environment:
+      WORKER_METRICS_PORT: "9000"
+      DB_URL: mysql+pymysql://app:app@mysql:3306/shopdb
+      BROKER_URL: amqp://guest:guest@rabbitmq:5672//
+      REDIS_URL: redis://redis:6379/0
+      C_FORCE_ROOT: "true"
+      PYTHONUNBUFFERED: "1"
+      CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP: "1"
+      CELERY_BROKER_CONNECTION_MAX_RETRIES: "-1"
+      DB_POOL_SIZE: "20"
+      DB_MAX_OVERFLOW: "0"
+      DB_POOL_RECYCLE: "120"
+      DB_POOL_TIMEOUT: "2"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    command: celery -A infra.messaging.celery_app.celery_app worker -l info -P prefork --concurrency=4 --prefetch-multiplier=2  -Ofair
+    restart: unless-stopped
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: prometheus
+    ports: ["9090:9090"]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - cadvisor
+    restart: unless-stopped
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.47.2
+    container_name: cadvisor
+    ports: ["8085:8080"]
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    restart: unless-stopped
+
+volumes:
+  rabbitmq_data:

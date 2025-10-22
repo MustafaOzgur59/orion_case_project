@@ -1,11 +1,18 @@
 
-import os, asyncio, httpx, sys, time
+import os, asyncio, httpx, sys, time, argparse
 from collections import Counter
 
-BASE_URL = os.getenv("BASE_URL", "http://localhost:8000")
-PRODUCT_ID = os.getenv("PRODUCT_ID")
-CUSTOMER_ID = os.getenv("CUSTOMER_ID")
-CONCURRENCY = int(os.getenv("CONCURRENCY", "100"))
+parser = argparse.ArgumentParser()
+parser.add_argument("--base-url", default=os.getenv("BASE_URL", "http://localhost:8000"))
+parser.add_argument("--product-id", default=os.getenv("PRODUCT_ID"))
+parser.add_argument("--customer-id", default=os.getenv("CUSTOMER_ID"))
+parser.add_argument("--concurrency", type=int, default=int(os.getenv("CONCURRENCY", "100")))
+args = parser.parse_args()
+
+BASE_URL = args.base_url
+PRODUCT_ID = args.product_id
+CUSTOMER_ID = args.customer_id
+CONCURRENCY = args.concurrency
 
 if not all([PRODUCT_ID, CUSTOMER_ID]):
     print("Set PRODUCT_ID and CUSTOMER_ID"); sys.exit(1)

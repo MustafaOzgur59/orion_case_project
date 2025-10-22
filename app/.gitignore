@@ -64,7 +64,6 @@ grafana-data/
 data/
 volumes/
 tmp/
-cache/
 
 # Celery artifacts
 celerybeat-schedule*

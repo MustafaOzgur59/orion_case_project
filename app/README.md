@@ -107,6 +107,10 @@ docker run --rm -i --network app_default -e BASE_URL="http://api:8000" -e PRODUC
 - Flood bittikten sonra **≤ 5 dakika** içinde **tüm siparişler `COMPLETED`** olmalı.
 - Test sonunda ürün stoğu **tam olarak 10.000 azalmalı**.
 
+**Kontrol**
+
+- `docker compose exec mysql mysql -uapp -papp shopdb -e "Select Count(*) from orders Where status='COMPLETED';"` komutu ile COMPLETED olan orderlar kontrol edilir.
+
 ### NFR Senaryosu: GET Ürün – 1000 RPS, p99 ≤ 100 ms
 
 **Çalıştırma (k6 container içinde):**
@@ -121,20 +125,31 @@ docker run --rm -i --network app_default -e BASE_URL="http://api:8000" -e PRODUC
 - `http_req_duration` **p99 ≤ 100 ms**
 - `dropped_iterations: 0`
 
+**Kontrol**
+
+- Test kendi içerisinde p99 hesabını yapar ve test sonunda console çıktısı olarak verir.
+
+
 ### NFR Senaryosu: Yarış Durumu (Race Condition) – Aynı ürüne eşzamanlı 100 sipariş
 
 Bu betik aynı ürüne kısa sürede 100 sipariş vererek **stok tüketimi + cüzdan düşümü** akışında yarış durumu hatası (negatif stok, çift çekim vb.) olup olmadığını sınar.
 
 **Çalıştırma:**
 
+- Çalıştırmadan önce `docker compose exec mysql mysql -uapp -papp shopdb -e "DELETE FROM orders"` komutu ile ilk testin sonuçları sıfırlanır.
+
 ```bash
-python3 ./loadtests/race_condition_100.py -e PRODUCT_ID=1 -e CUSTOMER_ID=1
+python3 ./loadtests/race_condition_100.py --product-id 1 --customer-id 1
 ```
 
 **Beklenenler**
 
 - Tüm POST’lar **202 + order_id** döner (API katmanı asenkron kabul).
 - Negatif stok **olmamalı**, `COMPLETED + FAILED` toplamı **denenen sipariş** sayısına eşit olmalı.
+
+**Kontrol**
+
+- Test sonucu `docker compose exec mysql mysql -uapp -papp shopdb -e "Select status, COUNT(*) AS count from orders GROUP BY status""` komutu ile kontrol edilir.'
 
 ## Gözlemlenebilirlik
 
